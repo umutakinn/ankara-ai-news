@@ -281,6 +281,38 @@ def clean_summary(summary, max_chars=480):
 
 
 
+def summarize_detail(text, max_chars=350, max_sentences=3):
+    """Kaynak metninden yeni bilgi uydurmadan kısa, okunabilir özet çıkarır."""
+    text = clean_summary(text, max_chars=6000)
+    if not text:
+        return ""
+
+    sentences = re.split(r"(?<=[.!?])\\s+", text)
+    selected = []
+    for sentence in sentences:
+        sentence = sentence.strip()
+        if len(sentence) < 25:
+            continue
+        candidate = " ".join(selected + [sentence])
+        if len(candidate) <= max_chars:
+            selected.append(sentence)
+        elif not selected:
+            shortened = sentence[:max_chars].rsplit(" ", 1)[0].rstrip(" ,;:-")
+            if shortened:
+                selected.append(shortened + "…")
+            break
+        else:
+            break
+        if len(selected) >= max_sentences:
+            break
+
+    summary = " ".join(selected).strip()
+    if not summary:
+        summary = text[:max_chars].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+    return summary
+
+
+
 class ArticleTextParser(HTMLParser):
     """Haber sayfalarından paragraf, meta ve yapılandırılmış haber metni toplar."""
     def __init__(self):
@@ -652,7 +684,8 @@ def main():
             if corroborated else
             "⚠️ Tek kaynak; bağımsız teyit henüz bulunamadı"
         )
-        detail = choose_real_detail(group, primary["title"])
+        full_detail = choose_real_detail(group, primary["title"])
+        detail = summarize_detail(full_detail, max_chars=350, max_sentences=3)
         if not is_useful_detail(detail, primary["title"]):
             print("Gerçek haber özeti alınamadı; eksik içerik Telegram'a gönderilmeyecek:", primary["title"])
             continue
