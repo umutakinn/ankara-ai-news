@@ -1,0 +1,94 @@
+name: Haber Metni Erişim Testi
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  article-access-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerekli paketleri yükle
+        run: pip install requests feedparser trafilatura
+
+      - name: Her kaynaktan bir haberin metnine erişimi dene
+        run: |
+          python - <<'PY'
+          import requests
+          import feedparser
+          import trafilatura
+          from urllib.parse import urlparse
+
+          feeds = [
+              ("TRT Haber", "https://www.trthaber.com/sondakika.rss"),
+              ("Anadolu Ajansı", "https://www.aa.com.tr/tr/rss/default?cat=guncel"),
+              ("NTV", "https://www.ntv.com.tr/son-dakika.rss"),
+              ("CNN Türk", "https://www.cnnturk.com/feed/rss/all/news"),
+              ("Sözcü", "https://www.sozcu.com.tr/rss/tum-haberler.xml"),
+              ("Habertürk", "https://www.haberturk.com/rss"),
+              ("Milliyet", "https://www.milliyet.com.tr/rss/rssnew/sondakikarss.xml"),
+              ("Hürriyet", "https://www.hurriyet.com.tr/rss/anasayfa"),
+          ]
+          headers = {"User-Agent": "Mozilla/5.0 (compatible; AnkaraNewsMonitor/1.2)"}
+          session = requests.Session()
+          session.headers.update(headers)
+
+          print("TEST SINIRI: Her kaynaktan en fazla 1 RSS ve 1 haber sayfası isteği.")
+          print("Telegram/Instagram entegrasyonu yok; Jina fallback yok.\n")
+
+          for name, feed_url in feeds:
+              print(f"\n=== {name} ===")
+              try:
+                  response = session.get(feed_url, timeout=10)
+                  print(f"RSS HTTP: {response.status_code}")
+                  response.raise_for_status()
+                  parsed = feedparser.parse(response.content)
+                  if not parsed.entries:
+                      print("SONUÇ: RSS erişildi ancak haber kaydı bulunamadı.")
+                      continue
+
+                  entry = parsed.entries[0]
+                  title = entry.get("title", "(başlık yok)")
+                  article_url = entry.get("link", "")
+                  print(f"Başlık: {title}")
+                  if not article_url:
+                      print("SONUÇ: RSS kaydında haber bağlantısı yok.")
+                      continue
+
+                  article = session.get(article_url, timeout=12, allow_redirects=True)
+                  final_domain = urlparse(article.url).netloc
+                  content_type = article.headers.get("Content-Type", "")
+                  print(f"Haber HTTP: {article.status_code} | Son alan adı: {final_domain}")
+                  print(f"İçerik türü: {content_type}")
+                  article.raise_for_status()
+
+                  if "html" not in content_type.lower() and "<html" not in article.text[:1000].lower():
+                      print("SONUÇ: Sayfa HTML döndürmedi; metin çıkarımı yapılamadı.")
+                      continue
+
+                  extracted = trafilatura.extract(
+                      article.text,
+                      include_comments=False,
+                      include_tables=False,
+                      favor_precision=True
+                  ) or ""
+                  extracted = " ".join(extracted.split())
+                  if len(extracted) >= 250:
+                      print(f"SONUÇ: METİN ALINDI ({len(extracted)} karakter).")
+                      print("Örnek:", extracted[:350])
+                  elif extracted:
+                      print(f"SONUÇ: KISA METİN ({len(extracted)} karakter); tam haber için yetersiz olabilir.")
+                      print("Örnek:", extracted[:250])
+                  else:
+                      print("SONUÇ: Sayfaya erişildi ancak haber metni çıkarılamadı.")
+              except Exception as exc:
+                  print(f"SONUÇ: ERİŞİM/OKUMA HATASI: {type(exc).__name__}: {exc}")
+          PY
