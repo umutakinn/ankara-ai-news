@@ -287,7 +287,7 @@ def summarize_detail(text, max_chars=350, max_sentences=3):
     if not text:
         return ""
 
-    sentences = re.split(r"(?<=[.!?])\\s+", text)
+    sentences = re.split(r"(?<=[.!?])\s+", text)
     selected = []
     for sentence in sentences:
         sentence = sentence.strip()
