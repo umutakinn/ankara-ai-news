@@ -63,6 +63,20 @@ NATIONAL_SEVERITY_TERMS = [
     "yarali", "cok sayida", "fabrika", "maden", "gocuk", "patlama",
     "orman yangini", "sel felaketi", "tren kazasi", "ucak kazasi"
 ]
+# Gerçek ve sıra dışı olaylar için ayrı arama akışı.
+ABSURD_QUERIES = [
+    '"akılalmaz olay" OR "pes dedirten olay" OR "şaşkına çevirdi"',
+    '"ilginç olay" OR "tuhaf olay" OR "absürt olay"',
+    '"yanlışlıkla" AND (olay OR bulundu OR çıktı OR girdi)',
+    '"görenleri şaşırttı" OR "hayrete düşürdü" OR "şoke etti"',
+    '"sıra dışı olay" OR "alışılmadık olay" OR "garip olay"'
+]
+ABSURD_TERMS = [
+    "akilalmaz", "pes dedirten", "saskina cevirdi", "ilginc olay",
+    "tuhaf olay", "absurt olay", "yanlislikla", "gorenleri sasirtti",
+    "hayrete dusurdu", "sira disi olay", "alisilmadik olay",
+    "garip olay", "sasirtan olay", "sasirtici olay"
+]
 STATE_FILE = "state.json"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; AnkaraNewsMonitor/1.2)"}
 STOPWORDS = {
@@ -167,6 +181,11 @@ def is_national_major_event(title, summary, source_name):
     has_severity = any(normalize(term) in text for term in NATIONAL_SEVERITY_TERMS)
     # Sıradan şehir haberlerini değil, ülke çapında önem taşıyan ağır olayları al.
     return has_major_event and has_severity
+
+
+def is_absurd_event(title, summary, source_name):
+    text = normalize(clean_headline(title, source_name) + " " + summary)
+    return any(normalize(term) in text for term in ABSURD_TERMS)
 
 
 def detect_national_location(title, summary, source_name):
@@ -518,6 +537,7 @@ def main():
 
     all_queries = [(q, "ANKARA") for q in ANKARA_QUERIES]
     all_queries += [(q, "TURKIYE") for q in NATIONAL_QUERIES]
+    all_queries += [(q, "ABSURD") for q in ABSURD_QUERIES]
 
     # Google Haberler'e ek olarak yayıncıların kendi RSS akışları.
     # Kaynaklardan gelen haberler Ankara yerel haberi veya yüksek etkili
@@ -562,6 +582,9 @@ def main():
                     location = detect_location(raw_title, source_name)
                     if location == "Ankara (ilçe belirtilmemiş)":
                         location = "Konum başlıkta belirtilmemiş"
+                elif (feed_type == "ABSURD" or feed_type == "DIRECT") and is_absurd_event(raw_title, summary, source_name):
+                    category = "ABSÜRT OLAYLAR"
+                    location = detect_national_location(raw_title, summary, source_name)
                 elif feed_type == "DIRECT" and is_really_about_ankara(raw_title, summary, source_name):
                     category = "GÜNDEM"
                     location = detect_location(raw_title, source_name)
