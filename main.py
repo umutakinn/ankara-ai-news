@@ -49,19 +49,25 @@ NATIONAL_QUERIES = [
     '"maden kazası" OR madende göçük OR "işçi hayatını kaybetti"',
     '"çok sayıda kişi hayatını kaybetti" OR "can kaybı" OR "ölü sayısı"',
     '"orman yangını" OR "büyük yangın" OR "sel felaketi" OR heyelan',
-    '"tren kazası" OR "uçak kazası" OR "otobüs kazası"'
+    '"tren kazası" OR "uçak kazası" OR "otobüs kazası"',
+    '"kayıp çocuk" OR "kayıp öğrenci" OR "çocuklardan haber alınamıyor" OR "öğrencilerden haber alınamıyor"',
+    '"kayboldu" OR "irtibat kesildi" OR "mahsur kaldı" AND (çocuk OR öğrenci OR personel OR vatandaş)'
 ]
 NATIONAL_MAJOR_TERMS = [
     "patlama", "fabrika", "demir celik", "maden", "gocuk", "deprem",
     "orman yangini", "sel felaketi", "heyelan", "tren kazasi",
     "ucak kazasi", "otobus kazasi", "cok sayida olu", "can kaybi",
     "hayatini kaybetti", "hayatlarini kaybetti", "olu sayisi",
-    "isciler hayatini kaybetti", "is kazasi"
+    "isciler hayatini kaybetti", "is kazasi", "kayip", "kayboldu",
+    "haber alinamiyor", "ulasilamiyor", "irtibat kesildi", "mahsur kaldi",
+    "arama kurtarma", "kayip cocuk", "kayip ogrenci"
 ]
 NATIONAL_SEVERITY_TERMS = [
     "olu", "hayatini kaybetti", "hayatlarini kaybetti", "can kaybi",
     "yarali", "cok sayida", "fabrika", "maden", "gocuk", "patlama",
-    "orman yangini", "sel felaketi", "tren kazasi", "ucak kazasi"
+    "orman yangini", "sel felaketi", "tren kazasi", "ucak kazasi",
+    "kayip", "kayboldu", "haber alinamiyor", "ulasilamiyor",
+    "irtibat kesildi", "mahsur kaldi", "arama kurtarma"
 ]
 # Gerçek ve sıra dışı olaylar için ayrı arama akışı.
 ABSURD_QUERIES = [
